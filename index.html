@@ -1378,6 +1378,7 @@ const FILTER_CATEGORIES = [
   { id: 'all', label: '全部滤镜' },
   { id: 'cinema', label: '电影感' },
   { id: 'film', label: '胶片' },
+  { id: 'gloam', label: 'Gloam' },
   { id: 'portrait', label: '人像' },
   { id: 'mono', label: '黑白' },
   { id: 'landscape', label: '风光' },
@@ -1691,6 +1692,52 @@ const PRESETS = [
       fade: 20, shadowHue: 218, shadowAmt: 20, highlightHue: 200, highlightAmt: 10,
       clarity: -8, grain: 6, vignette: 6,
       hsl: { 4: [4, 4, 0], 5: [-4, -6, 0] },
+    },
+  },
+
+  /* 以下为按 Gloam 官方样片与公开描述反推的近似风格，不是官方参数 */
+  {
+    id: 'gloam-t3', name: 'T3 胶片', category: 'gloam', intensity: 100,
+    params: {
+      exposure: 0.04, contrast: 0, highlights: -18, shadows: 16, blacks: 6,
+      temp: 2, tint: 1, saturation: -4, vibrance: 12,
+      fade: 5, grain: 16, vignette: 6, clarity: 2,
+      shadowHue: 185, shadowAmt: 10, highlightHue: 42, highlightAmt: 12,
+      curve: { master: [[0, 0.025], [0.3, 0.31], [0.73, 0.78], [1, 0.985]] },
+      hsl: { 1: [2, 4, 4], 3: [-4, -6, -2], 5: [0, 4, 0] },
+    },
+  },
+
+  {
+    id: 'gloam-grd', name: 'GRD 街拍', category: 'gloam', intensity: 95,
+    params: {
+      exposure: 0.05, contrast: -10, highlights: -26, shadows: 20, blacks: 10,
+      temp: -3, tint: 1, saturation: -14, vibrance: 8,
+      fade: 12, grain: 12, vignette: 14, clarity: -14,
+      shadowHue: 190, shadowAmt: 12, highlightHue: 45, highlightAmt: 10,
+      curve: { master: [[0, 0.045], [0.3, 0.34], [0.75, 0.79], [1, 0.975]] },
+    },
+  },
+
+  {
+    id: 'gloam-u2', name: 'U2 随身', category: 'gloam', intensity: 95,
+    params: {
+      exposure: 0.06, contrast: 3, highlights: -14, shadows: 12, blacks: 6,
+      temp: 8, tint: 3, saturation: -8, vibrance: 10,
+      fade: 8, grain: 20, vignette: 10,
+      shadowHue: 35, shadowAmt: 10, highlightHue: 42, highlightAmt: 16,
+      curve: { master: [[0, 0.035], [0.28, 0.3], [0.74, 0.79], [1, 0.975]] },
+    },
+  },
+
+  {
+    id: 'gloam-ccd', name: 'CCD 冷调', category: 'gloam', intensity: 90,
+    params: {
+      exposure: 0.0, contrast: 12, highlights: -22, shadows: 8, blacks: -4,
+      temp: -6, tint: 2, saturation: 2, vibrance: 8,
+      fade: 4, grain: 10, vignette: 12, clarity: 6,
+      shadowHue: 205, shadowAmt: 18, highlightHue: 30, highlightAmt: 10,
+      hsl: { 3: [-6, -8, -2], 5: [0, 10, 0] },
     },
   },
 ];
@@ -3375,6 +3422,9 @@ function buildFilterRail() {
   select.addEventListener('change', () => {
     state.filterCategory = select.value;
     renderFilterList();
+    if (state.filterCategory === 'gloam') {
+      showToast('Gloam 灵感：按官方样片近似，非官方参数');
+    }
   });
 
   const strength = $('#filterStrength');
