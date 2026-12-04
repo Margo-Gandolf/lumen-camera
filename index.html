@@ -366,6 +366,48 @@ button { color: inherit; }
   padding: 22px;
   overflow: hidden;
 }
+
+/* 全屏预览 */
+.stage-focus {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 12;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 10, 12, 0.58);
+  color: #e8e5df;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: background 0.15s, color 0.15s;
+}
+.stage-focus:hover { background: rgba(24, 26, 31, 0.86); color: #fff; }
+.stage-focus svg { width: 15px; height: 15px; }
+.stage-focus .focus-collapse { display: none; }
+
+.app.focus-mode .topbar,
+.app.focus-mode .rail,
+.app.focus-mode .panel,
+.app.focus-mode .stage-foot { display: none !important; }
+.app.focus-mode .workspace { display: flex; }
+.app.focus-mode .stage { flex: 1; width: 100%; height: auto; }
+.app.focus-mode .stage-main { flex: 1; padding: 8px; }
+.app.focus-mode .stage-focus {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top, 0px) + 8px);
+  right: max(10px, env(safe-area-inset-right, 0px) + 8px);
+  width: 34px;
+  height: 34px;
+}
+.app.focus-mode .stage-focus .focus-expand { display: none; }
+.app.focus-mode .stage-focus .focus-collapse { display: block; }
+.app.focus-mode .live-badge { top: max(18px, env(safe-area-inset-top, 0px) + 14px); left: 18px; }
 .canvas-shell {
   position: relative;
   line-height: 0;
@@ -384,6 +426,14 @@ button { color: inherit; }
   to { opacity: 1; transform: scale(1); }
 }
 #view { display: block; }
+.stamp-view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
 .orig {
   position: absolute;
   inset: 0;
@@ -1035,7 +1085,7 @@ body.dragover .empty {
   .btn.primary span { display: inline; }
   .workspace {
     grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 37vh) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 48vh) minmax(0, 1fr);
   }
   .rail {
     grid-row: 1;
@@ -1072,7 +1122,7 @@ body.dragover .empty {
   .stage-main { padding: 12px; }
   .stage-foot { height: 30px; flex-basis: 30px; font-size: 9.5px; padding: 0 12px; }
   .panel { grid-row: 3; border-left: 0; border-top: 1px solid var(--line); }
-  .histogram-box { flex-basis: 64px; height: 64px; }
+  .histogram-box { display: none; }
   .panel-body { padding-bottom: 30px; }
   .empty { padding: 22px 18px; border-radius: 14px; }
   .empty-mark { width: 40px; height: 40px; margin-bottom: 12px; }
@@ -1088,7 +1138,7 @@ body.dragover .empty {
 @media (max-width: 520px) {
   .brand-mark { width: 26px; height: 26px; }
   .brand-name { font-size: 12px; }
-  .workspace { grid-template-rows: auto minmax(0, 37vh) minmax(0, 1fr); }
+  .workspace { grid-template-rows: auto minmax(0, 50vh) minmax(0, 1fr); }
   .tabs { flex-basis: 38px; }
   .panel-body { padding-left: 12px; padding-right: 12px; }
 }
@@ -1096,6 +1146,51 @@ body.dragover .empty {
   .brand-text { display: none; }
   .btn { padding: 0 8px; }
 }
+/* 手机横屏：改成类似桌面的三栏，让照片真正用上横向空间 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .topbar { height: 46px; flex-basis: 46px; }
+  .workspace {
+    grid-template-columns: 96px minmax(0, 1fr) 300px;
+    grid-template-rows: 1fr;
+  }
+  .rail {
+    grid-row: 1;
+    grid-column: 1;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  .rail-head { display: none; }
+  .filter-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .filter-select { flex: none; width: 100%; height: 24px; font-size: 9.5px; }
+  .filter-strength { flex: none; }
+  .preset-list {
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 6px 8px 10px;
+    gap: 6px;
+  }
+  .preset { flex: 0 0 auto; }
+  .preset-thumb { aspect-ratio: 1.5; }
+  .stage { grid-row: 1; grid-column: 2; }
+  .stage-main { padding: 8px; }
+  .stage-foot { display: none; }
+  .panel {
+    grid-row: 1;
+    grid-column: 3;
+    border-left: 1px solid var(--line);
+    border-top: 0;
+  }
+  .histogram-box { display: none; }
+  .panel-body { padding-bottom: 20px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
@@ -1161,6 +1256,7 @@ body.dragover .empty {
         <div class="stage-main" id="stageMain">
           <div class="canvas-shell" id="canvasShell" hidden>
             <canvas id="view"></canvas>
+            <canvas id="stampView" class="stamp-view" hidden></canvas>
             <canvas id="origView" class="orig" hidden></canvas>
             <div class="split-tag tag-left" id="tagLeft" hidden>原图</div>
             <div class="split-tag tag-right" id="tagRight" hidden>调色</div>
@@ -1185,6 +1281,11 @@ body.dragover .empty {
             <div class="empty-hint">支持 JPG / PNG / WebP · 拖放或 ⌘/Ctrl + V 粘贴</div>
           </div>
 
+          <button class="stage-focus" id="btnFocus" type="button" title="全屏预览 (F)" aria-label="全屏预览" hidden>
+            <svg class="focus-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="focus-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+
           <div class="live-badge" id="liveBadge" hidden><i></i>实时取景</div>
 
           <div class="camera-bar" id="cameraBar" hidden>
@@ -1196,7 +1297,7 @@ body.dragover .empty {
 
         <div class="stage-foot">
           <div class="stage-info" id="stageInfo">拖入照片，或开启相机开始调色</div>
-          <div class="stage-hint">拖放图片 · ⌘/Ctrl+V 粘贴 · C 对比 · R 重置</div>
+          <div class="stage-hint">拖放图片 · ⌘/Ctrl+V 粘贴 · C 对比 · F 全屏 · R 重置</div>
         </div>
       </section>
 
@@ -1273,6 +1374,7 @@ const DEFAULTS = {
   vignette: 0,
   fade: 0,
   frame: 0,
+  stamp: 0,
   mix: 100,
   shadowHue: 215,
   shadowAmt: 0,
@@ -1422,7 +1524,7 @@ const PRESETS = [
       temp: 6, tint: 4, saturation: -12, vibrance: 10,
       fade: 13, clarity: -8, vignette: 26, grain: 12,
       highlightHue: 42, highlightAmt: 22, shadowHue: 172, shadowAmt: 26,
-      frame: 100,
+      frame: 100, stamp: 100,
       curve: {
         master: [[0, 0.06], [0.3, 0.34], [0.74, 0.8], [1, 0.975]],
         r: [[0, 0.035], [0.5, 0.52], [1, 0.995]],
@@ -3262,7 +3364,10 @@ function buildPanel() {
   fx.dataset.pane = 'fx';
   fx.append(
     buildLutSection(),
-    section('相框', [toggleFor({ key: 'frame', label: '拍立得相框', hint: '白色相纸边框，底部留白更宽' })], 'FRAME'),
+    section('相框', [
+      toggleFor({ key: 'frame', label: '拍立得相框', hint: '白色相纸边框，底部留白更宽' }),
+      toggleFor({ key: 'stamp', label: '日期印记', hint: '右下角手写日期，拍立得默认开启' }),
+    ], 'FRAME'),
     section('细节', DETAIL_CONTROLS.map((cfg) => sliderFor(cfg)), 'DETAIL'),
     section('氛围', MOOD_CONTROLS.map((cfg) => sliderFor(cfg)), 'MOOD')
   );
@@ -3588,6 +3693,7 @@ function loop(t) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setParams(state.params);
   renderer.render(Math.round(state.cssW * dpr), Math.round(state.cssH * dpr));
+  drawStampOverlay();
 
   if (t - lastHistAt > 160) {
     lastHistAt = t;
@@ -3608,10 +3714,11 @@ function limitSize(source, width, height) {
   return { source: canvas, w: canvas.width, h: canvas.height };
 }
 
-function setImage(source, width, height, name, kind) {
+function setImage(source, width, height, name, kind, date) {
   if (state.stream) stopCamera(false);
   const fit = limitSize(source, width, height);
-  state.image = { source: fit.source, width: fit.w, height: fit.h, name, kind };
+  const imageDate = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  state.image = { source: fit.source, width: fit.w, height: fit.h, name, kind, date: imageDate };
   state.mode = 'photo';
   state.video = null;
   state.backupImage = null;
@@ -3632,21 +3739,76 @@ function setImage(source, width, height, name, kind) {
   scheduleThumbs();
 }
 
-async function decodeImageFile(file) {
-  /* iOS 的 createImageBitmap 对 EXIF 方向支持不稳定；
-     用 <img> 解码可以保证 iPhone 竖拍照片方向正确，也兼容 HEIC。 */
-  if (!isIOS() && typeof createImageBitmap === 'function') {
-    try {
-      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-      if (bitmap.width && bitmap.height) {
-        return { source: bitmap, width: bitmap.width, height: bitmap.height };
-      }
-    } catch (err) {
-      console.warn('createImageBitmap 解码失败，回退到 Image 解码', err);
-    }
+const STAMP_FONT = '"Bradley Hand", "Segoe Print", "Ink Free", "Noteworthy", "Marker Felt", "Comic Sans MS", cursive';
+
+function formatStampDate(date) {
+  const d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}.${month}.${day}`;
+}
+
+function needsStamp(params) {
+  return Number(params?.stamp) > 50;
+}
+
+/** 把日期画在相纸底部；frame 关闭时画在右下角 */
+function paintStamp(ctx, width, height, params, date) {
+  if (!needsStamp(params) || width < 2 || height < 2) return;
+  const framed = Number(params.frame) > 50;
+  const size = Math.max(9, Math.min(64, height * (framed ? 0.042 : 0.038)));
+  const text = formatStampDate(date);
+
+  ctx.save();
+  ctx.font = `500 ${size}px ${STAMP_FONT}`;
+  ctx.textBaseline = 'middle';
+  if (framed) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(214, 112, 61, 0.94)';
+    ctx.translate(width * 0.5, height * 0.912);
+    ctx.rotate(-0.026);
+    ctx.fillText(text, 0, 0);
+  } else {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(255, 246, 232, 0.96)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = size * 0.35;
+    ctx.shadowOffsetY = size * 0.06;
+    ctx.fillText(text, width * 0.965, height * 0.945);
+  }
+  ctx.restore();
+}
+
+function drawStampOverlay() {
+  const overlay = $('#stampView');
+  if (!overlay) return;
+  const show = state.mode !== 'empty' && state.image && needsStamp(state.params);
+  if (!show) {
+    overlay.hidden = true;
+    return;
   }
 
-  /* Safari / HEIC 的兜底路径 */
+  const view = $('#view');
+  const width = view.width;
+  const height = view.height;
+  if (!width || !height) {
+    overlay.hidden = true;
+    return;
+  }
+  if (overlay.width !== width) overlay.width = width;
+  if (overlay.height !== height) overlay.height = height;
+  overlay.hidden = false;
+  const ctx = overlay.getContext('2d');
+  ctx.clearRect(0, 0, width, height);
+  paintStamp(ctx, width, height, state.params, state.image.date);
+}
+
+async function decodeImageFile(file) {
+  /* 统一用 <img> 解码：
+     - 浏览器会按 EXIF 正确旋转；
+     - WebGL 的 UNPACK_FLIP_Y_WEBGL 对 HTMLImageElement 生效，
+       而 createImageBitmap 在部分桌面浏览器上会忽略它，导致照片上下颠倒。
+     这条路径同时也兼容 iPhone HEIC 和竖拍方向。 */
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -3674,7 +3836,14 @@ async function loadFile(file) {
   }
   try {
     const decoded = await decodeImageFile(file);
-    setImage(decoded.source, decoded.width, decoded.height, file.name.replace(/\.[^.]+$/, ''), 'file');
+    setImage(
+      decoded.source,
+      decoded.width,
+      decoded.height,
+      file.name.replace(/\.[^.]+$/, ''),
+      'file',
+      file.lastModified ? new Date(file.lastModified) : new Date()
+    );
     showToast(`已载入 ${decoded.width} × ${decoded.height}`);
   } catch (err) {
     console.error(err);
@@ -3689,7 +3858,7 @@ async function loadFile(file) {
 
 function loadDemo() {
   const canvas = makeDemoImage();
-  setImage(canvas, canvas.width, canvas.height, '示例风景', 'demo');
+  setImage(canvas, canvas.width, canvas.height, '示例风景', 'demo', new Date());
   showToast('已载入试色卡，试试左侧滤镜');
 }
 
@@ -3723,7 +3892,17 @@ function refreshPresetThumbs() {
     thumbRenderer.render(thumbW, thumbH);
     let url = '';
     try {
-      url = thumbCanvas.toDataURL('image/jpeg', 0.72);
+      if (needsStamp(p)) {
+        const out = document.createElement('canvas');
+        out.width = thumbW;
+        out.height = thumbH;
+        const ctx = out.getContext('2d');
+        ctx.drawImage(thumbCanvas, 0, 0);
+        paintStamp(ctx, thumbW, thumbH, p, image.date);
+        url = out.toDataURL('image/jpeg', 0.72);
+      } else {
+        url = thumbCanvas.toDataURL('image/jpeg', 0.72);
+      }
     } catch {
       continue;
     }
@@ -3846,7 +4025,7 @@ function stopCamera(restore = true) {
     const img = state.backupImage;
     state.backupImage = null;
     state.mode = 'photo';
-    setImage(img.source, img.width, img.height, img.name, img.kind);
+    setImage(img.source, img.width, img.height, img.name, img.kind, img.date);
     return;
   }
 
@@ -3888,7 +4067,7 @@ function captureStill() {
   canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
 
   stopCamera(false);
-  setImage(canvas, canvas.width, canvas.height, '相机快照', 'camera');
+  setImage(canvas, canvas.width, canvas.height, '相机快照', 'camera', new Date());
   flash();
   showToast('已定格 · 继续调色或直接导出');
 }
@@ -4085,6 +4264,32 @@ function updateButtons() {
   $('#btnCompare').disabled = empty;
   $('#btnReset').disabled = empty;
   $('#btnExport').title = state.mode === 'camera' ? '请先按快门定格' : '导出成片 (E)';
+
+  const focusButton = $('#btnFocus');
+  if (focusButton) focusButton.hidden = empty;
+  if (empty && $('.app').classList.contains('focus-mode')) toggleFocus(false);
+}
+
+function toggleFocus(force) {
+  const app = $('.app');
+  const want = typeof force === 'boolean' ? force : !app.classList.contains('focus-mode');
+  if (want && state.mode === 'empty') return;
+
+  app.classList.toggle('focus-mode', want);
+  const button = $('#btnFocus');
+  if (button) {
+    button.title = want ? '退出全屏 (Esc)' : '全屏预览 (F)';
+    button.setAttribute('aria-label', want ? '退出全屏' : '全屏预览');
+  }
+
+  requestAnimationFrame(() => {
+    fitCanvas();
+    if (state.compare) {
+      drawOriginal();
+      updateSplitClip();
+    }
+    markDirty();
+  });
 }
 
 /* ============================== 输出 ============================== */
@@ -4116,7 +4321,17 @@ async function exportImage(format) {
     r.setParams(state.params);
     r.render(w, h);
     const mime = format === 'png' ? 'image/png' : 'image/jpeg';
-    const blob = await new Promise((resolve) => r.canvas.toBlob(resolve, mime, 0.94));
+
+    /* WebGL 画布不能再取 2D context，先复制到 2D 画布再叠加日期 */
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const outCtx = out.getContext('2d');
+    outCtx.imageSmoothingQuality = 'high';
+    outCtx.drawImage(r.canvas, 0, 0);
+    paintStamp(outCtx, w, h, state.params, image.date);
+
+    const blob = await new Promise((resolve) => out.toBlob(resolve, mime, 0.94));
     if (!blob) throw new Error('编码失败');
     const filename = `lumen-${Date.now()}.${format === 'png' ? 'png' : 'jpg'}`;
 
@@ -4224,6 +4439,7 @@ function bindTopbar() {
   });
   $('#btnCompare').addEventListener('click', toggleCompare);
   $('#btnReset').addEventListener('click', resetAll);
+  $('#btnFocus').addEventListener('click', () => toggleFocus());
   $('#btnExport').addEventListener('click', (e) => {
     e.stopPropagation();
     if (state.image) openExportMenu();
@@ -4312,8 +4528,16 @@ function bindKeyboard() {
     const key = e.key.toLowerCase();
 
     if (key === 'escape') {
+      if ($('.app').classList.contains('focus-mode')) {
+        toggleFocus(false);
+        return;
+      }
       $('#exportMenu').hidden = true;
       if (state.compare) setCompare(false);
+      return;
+    }
+    if (key === 'f') {
+      toggleFocus();
       return;
     }
     if (key === 'c') {
